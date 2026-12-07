@@ -16,6 +16,11 @@ const colliders=[];
 function block(x,y,z,w,h,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;arenaGroup.add(m);return m}
 function wall(x,z,w,d,h=3,color=0xc3b69b){block(x,h/2,z,w,h,d,color);colliders.push({x,z,w,d,h})}
 let currentMap='industrial';
+function spawnForMap(mapId){
+  if(mapId==='warehouse')return {x:0,z:19};
+  if(mapId==='rooftop')return {x:6,z:18};
+  return {x:-6,z:18};
+}
 function buildMap(mapId){
   currentMap=mapId;
   while(arenaGroup.children.length){
@@ -108,7 +113,31 @@ function buildMap(mapId){
       const lamp=new THREE.Mesh(new THREE.BoxGeometry(3,.18,1),new THREE.MeshStandardMaterial({color:0xe7d7a8,emissive:0x6d5730,emissiveIntensity:.35}));
       lamp.position.set(x,4.8,0);arenaGroup.add(lamp);
     }
+    // Put the opening spawn aisle between obvious warehouse racks and crates.
+    for(const side of [-1,1]){
+      const sx=side*4.8,sz=11.5;
+      block(sx,1.55,sz,2.8,3.1,1.0,0x9a7047);
+      block(sx,3.18,sz,3.0,.18,1.15,0xd2a56c);
+      for(const level of [.75,1.65,2.55]){
+        block(sx,level,sz+.62,2.8,.12,.28,0xc89a62);
+      }
+      block(sx,1.0,sz-.8,1.5,1.8,1.4,0x735238);
+      block(sx,2.0,sz-.8,1.58,.14,1.48,0xb98752);
+    }
   }
+  // A bright spawn ring and an overhead entry frame make the arena unmistakable.
+  const spawn=spawnForMap(mapId),gateZ=spawn.z-9;
+  const spawnRing=new THREE.Mesh(
+    new THREE.RingGeometry(1.5,1.9,48),
+    new THREE.MeshBasicMaterial({color:p.trim,side:THREE.DoubleSide})
+  );
+  spawnRing.rotation.x=-Math.PI/2;
+  spawnRing.position.set(spawn.x,-.025,spawn.z);
+  arenaGroup.add(spawnRing);
+  for(const side of [-1,1]){
+    block(spawn.x+side*5.2,2.25,gateZ,.55,4.5,.55,p.trim);
+  }
+  block(spawn.x,4.5,gateZ,10.9,.55,.55,p.trim);
 }
 buildMap('industrial');
 // Stylized held arcade launcher built from simple shapes; no realistic weapon model.
@@ -163,8 +192,16 @@ function reload(){const a=ammoState[gear];if(reloadUntil>performance.now()||a.ma
 function selectCategory(n){activeCategory=n;gear=selectedByCategory[n];reloadUntil=0;buildGear();updateAmmo()}
 function cycleWeapon(step=1){const list=categoryIndices[activeCategory],at=list.indexOf(gear);gear=list[(at+step+list.length)%list.length];selectedByCategory[activeCategory]=gear;reloadUntil=0;buildGear();updateAmmo()}
 buildGear();
-const player={x:0,z:12,y:1.7,vx:0,vz:0,vy:0,yaw:0,pitch:-.42,score:0,health:100};
+const initialSpawn=spawnForMap(currentMap);
+const player={x:initialSpawn.x,z:initialSpawn.z,y:1.7,vx:0,vz:0,vy:0,yaw:0,pitch:-.38,score:0,health:100};
 const remotes=new Map(),projectiles=[],effects=[];let flashAlpha=0,peer=null,hostMode=false,conns=new Map(),keys={},locked=false,canJump=true;
+function resetPlayerAtSpawn(mapId=currentMap){
+  const spawn=spawnForMap(mapId);
+  player.x=spawn.x;player.z=spawn.z;player.y=1.7;
+  player.vx=player.vz=player.vy=0;player.yaw=0;player.pitch=-.38;
+  camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+  camera.position.set(player.x,player.y,player.z);
+}
 function say(s){statusEl.textContent=s}
 function updateHealth(){const value=Math.max(0,Math.min(100,player.health));const fill=document.getElementById('healthFill'),label=document.getElementById('health');if(fill)fill.style.width=value+'%';if(label)label.textContent=value;}
 function counts(){document.getElementById('players').textContent=1+remotes.size;document.getElementById('score').textContent=player.score;document.getElementById('tags').textContent=player.score}
@@ -172,7 +209,7 @@ function sendAll(d){for(const c of conns.values())if(c.open)c.send(d)}
 function relay(from,d){for(const [id,c] of conns)if(id!==from&&c.open)c.send(d)}
 function addRemote(id,p){let obj=remotes.get(id);if(!obj){obj=new THREE.Group();const torso=new THREE.Mesh(new THREE.BoxGeometry(.65,1.1,.38),mat(0x4d8fca));torso.position.y=1;obj.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),mat(0xf0c9a6));head.position.y=1.72;obj.add(head);obj.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(obj);remotes.set(id,obj)}obj.position.set(p.x,0,p.z);obj.rotation.y=p.yaw||0;counts()}
 function removeRemote(id){const o=remotes.get(id);if(o){scene.remove(o);remotes.delete(id);counts()}}
-function setupConn(c,hostSide){c.on('open',()=>{conns.set(c.peer,c);if(hostSide){c.send({type:'welcome',p:{x:player.x,z:player.z,yaw:player.yaw}});for(const [id,o] of remotes)c.send({type:'state',id,p:{x:o.position.x,z:o.position.z,yaw:o.rotation.y}})}else say('Connected to room!');counts()});c.on('data',d=>{if(!d)return;if(d.type==='map'){buildMap(d.map);player.x=0;player.z=12;player.y=1.7;player.vx=player.vz=player.vy=0;player.yaw=0;player.pitch=-.42;camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0,'YXZ');camera.position.set(player.x,player.y,player.z)}if(d.type==='state'){addRemote(c.peer,d.p);if(hostMode)relay(c.peer,d)}if(d.type==='shot'){spawnShot(d.p,d.gear,d.owner,false);if(hostMode)relay(c.peer,d)}if(d.type==='welcome'){addRemote(c.peer,d.p);say('Joined the arena!')}if(d.type==='leave')removeRemote(d.id)});c.on('close',()=>{conns.delete(c.peer);removeRemote(c.peer);say('A player disconnected')});c.on('error',()=>say('Connection issue — try again'))}
+function setupConn(c,hostSide){c.on('open',()=>{conns.set(c.peer,c);if(hostSide){c.send({type:'welcome',p:{x:player.x,z:player.z,yaw:player.yaw}});for(const [id,o] of remotes)c.send({type:'state',id,p:{x:o.position.x,z:o.position.z,yaw:o.rotation.y}})}else say('Connected to room!');counts()});c.on('data',d=>{if(!d)return;if(d.type==='map'){buildMap(d.map);resetPlayerAtSpawn(d.map)}if(d.type==='state'){addRemote(c.peer,d.p);if(hostMode)relay(c.peer,d)}if(d.type==='shot'){spawnShot(d.p,d.gear,d.owner,false);if(hostMode)relay(c.peer,d)}if(d.type==='welcome'){addRemote(c.peer,d.p);say('Joined the arena!')}if(d.type==='leave')removeRemote(d.id)});c.on('close',()=>{conns.delete(c.peer);removeRemote(c.peer);say('A player disconnected')});c.on('error',()=>say('Connection issue — try again'))}
 function makePeer(){if(!window.Peer){say('Multiplayer service did not load');return null}return new Peer()}
 const hostBtn=document.getElementById('host'),joinBtn=document.getElementById('join'),copyBtn=document.getElementById('copy'),roomInput=document.getElementById('room');
 let roomReady=false;
@@ -232,7 +269,7 @@ function movePlayer(dx,dz){
     if(Math.abs(sz)>.00001){if(!collides(player.x,player.z+sz))player.z+=sz;else player.vz=0}
   }
 }
-function applySelectedMap(){buildMap(document.getElementById('mapSelect').value);player.x=0;player.z=12;player.y=1.7;player.vx=player.vz=player.vy=0;player.yaw=0;player.pitch=-.42;camera.rotation.order='YXZ';camera.rotation.set(player.pitch,0,0,'YXZ');camera.position.set(player.x,player.y,player.z);for(const p of projectiles)scene.remove(p.mesh);projectiles.length=0;}
+function applySelectedMap(){const mapId=document.getElementById('mapSelect').value;buildMap(mapId);resetPlayerAtSpawn(mapId);for(const p of projectiles)scene.remove(p.mesh);projectiles.length=0;}
 function lock(){renderer.domElement.requestPointerLock?.()}
 document.getElementById('play').onclick=()=>{applySelectedMap();document.getElementById('start').style.display='none';lock()};document.getElementById('mapSelect').onchange=()=>say('Selected map: '+document.getElementById('mapSelect').selectedOptions[0].text);document.getElementById('settingsBtn').onclick=()=>{const p=document.getElementById('settingsPanel');p.style.display=p.style.display==='none'?'block':'none'};document.querySelectorAll('.queueBtn').forEach(b=>b.onclick=()=>{const mode=b.dataset.mode;if(!peer){say('Create or join a party room first to queue with friends. Practice Range is available solo.');return}if(conns.size<1){say('Waiting in '+mode+' queue · Invite a friend with your room code');return}applySelectedMap();if(hostMode)sendAll({type:'map',map:currentMap});document.getElementById('start').style.display='none';say(mode+' match starting — party connected');lock()});document.getElementById('quality').onchange=e=>{renderer.setPixelRatio(Math.min(devicePixelRatio,e.target.value==='low'?1:e.target.value==='medium'?1.5:2))};
 renderer.domElement.addEventListener('click',()=>{if(!locked)lock()});renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());renderer.domElement.addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0)isFiring=true;if(e.button===2)shoot(selectedByCategory[1])});document.addEventListener('mouseup',e=>{if(e.button===0)isFiring=false});document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked){isFiring=false;keys={};sliding=false;slideTime=0}});
@@ -246,7 +283,7 @@ const p=projectiles[i],def=gearDefs[p.gear];p.velocity.y-=def.gravity*dt;p.mesh.
 let remove=p.life<=0||Math.abs(p.mesh.position.x)>23||Math.abs(p.mesh.position.z)>23;
 if(def.bounce>0&&p.mesh.position.y<.13&&p.bounces<3){p.mesh.position.y=.13;p.velocity.y=Math.abs(p.velocity.y)*def.bounce;p.velocity.x*=.82;p.velocity.z*=.82;p.bounces++}
 if(p.owner===(peer?peer.id:'local')){for(const [id,target] of remotes){const targetPoint=target.position.clone().add(new THREE.Vector3(0,1,0));if(p.mesh.position.distanceTo(targetPoint)<.72){if(def.special)triggerSpecial(p,def);player.score++;document.getElementById('score').textContent=player.score;document.getElementById('tags').textContent=player.score;remove=true;say('Nice tag!');break}}}
-if(p.owner!==(peer?peer.id:'local')){const dist=p.mesh.position.distanceTo(camera.position);if(dist<.85){if(def.special)triggerSpecial(p,def);player.health=Math.max(0,player.health-20);updateHealth();remove=true;if(player.health<=0){player.health=100;player.x=0;player.z=12;player.y=1.7;player.vx=player.vz=player.vy=0;camera.position.set(player.x,player.y,player.z);updateHealth();say('Respawned — health restored')}else say('Hit! Health: '+player.health)}}
+if(p.owner!==(peer?peer.id:'local')){const dist=p.mesh.position.distanceTo(camera.position);if(dist<.85){if(def.special)triggerSpecial(p,def);player.health=Math.max(0,player.health-20);updateHealth();remove=true;if(player.health<=0){player.health=100;resetPlayerAtSpawn(currentMap);updateHealth();say('Respawned — health restored')}else say('Hit! Health: '+player.health)}}
 if(remove){scene.remove(p.mesh);projectiles.splice(i,1)}
 }if(performance.now()-lastSend>70){sendAll({type:'state',p:{x:player.x,z:player.z,yaw:player.yaw}});lastSend=performance.now()}renderer.render(scene,camera)}
 const clock=new THREE.Clock();let lastSend=0;animate();counts();updateAmmo();updateHealth();
