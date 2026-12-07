@@ -14,10 +14,14 @@ const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:roug
 const arenaGroup=new THREE.Group();scene.add(arenaGroup);
 const colliders=[];
 function block(x,y,z,w,h,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;arenaGroup.add(m);return m}
+function visibleBlock(x,y,z,w,h,d,color){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
+  m.position.set(x,y,z);arenaGroup.add(m);return m;
+}
 function wall(x,z,w,d,h=3,color=0xc3b69b){block(x,h/2,z,w,h,d,color);colliders.push({x,z,w,d,h})}
 let currentMap='industrial';
 function spawnForMap(mapId){
-  if(mapId==='warehouse')return {x:0,z:19};
+  if(mapId==='warehouse')return {x:0,z:-3};
   if(mapId==='rooftop')return {x:6,z:18};
   return {x:-6,z:18};
 }
@@ -41,7 +45,7 @@ function buildMap(mapId){
   const p=palettes[mapId]||palettes.industrial;
   scene.background.setHex(p.sky);
   scene.fog=new THREE.Fog(p.sky,85,150);
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:p.floor,roughness:1,side:THREE.DoubleSide}));
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshBasicMaterial({color:p.floor,side:THREE.DoubleSide}));
   floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;arenaGroup.add(floor);
   const grid=new THREE.GridHelper(80,40,p.grid,0x777b70);grid.position.y=-.055;arenaGroup.add(grid);
   // Clear arena boundary walls make the playable space visible from spawn.
@@ -110,19 +114,43 @@ function buildMap(mapId){
     wall(0,0,5,1.2,1.8,0x9b7a54);wall(0,4,1.2,5,1.8,0x9b7a54);
     for(const x of [-20,20])for(const z of [-18,0,18])block(x,2.5,z,.8,5,.8,0x71695d);
     for(const x of [-15,15]){
-      const lamp=new THREE.Mesh(new THREE.BoxGeometry(3,.18,1),new THREE.MeshStandardMaterial({color:0xe7d7a8,emissive:0x6d5730,emissiveIntensity:.35}));
+      const lamp=new THREE.Mesh(new THREE.BoxGeometry(3,.18,1),new THREE.MeshBasicMaterial({color:0xffe7a3}));
       lamp.position.set(x,4.8,0);arenaGroup.add(lamp);
     }
-    // Put the opening spawn aisle between obvious warehouse racks and crates.
+    // A complete enclosed warehouse shell guarantees the player is inside the level.
+    visibleBlock(-24,7,0,1,14,50,0x4a4036);
+    visibleBlock(24,7,0,1,14,50,0x4a4036);
+    visibleBlock(0,7,-24,50,14,1,0x4a4036);
+    visibleBlock(0,7,24,50,14,1,0x4a4036);
+    const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(48,48),new THREE.MeshBasicMaterial({color:0x343638,side:THREE.DoubleSide}));
+    ceiling.rotation.x=Math.PI/2;ceiling.position.y=14.05;arenaGroup.add(ceiling);
+    // Big shutter door straight ahead from the new spawn, with bright frame pieces.
+    visibleBlock(0,4.2,-18,15,8.4,.5,0x697078);
+    visibleBlock(0,8.65,-18,16,.35,.9,0xd3a15e);
+    visibleBlock(-7.8,4.2,-18,.4,8.7,.9,0xd3a15e);
+    visibleBlock(7.8,4.2,-18,.4,8.7,.9,0xd3a15e);
+    visibleBlock(0,1.1,-17.7,7.5,2.1,.18,0x9a754d);
+    colliders.push({x:0,z:-18,w:15,d:.7,h:8.4});
+    // Shelving lines both sides of the spawn aisle.
     for(const side of [-1,1]){
-      const sx=side*4.8,sz=11.5;
-      block(sx,1.55,sz,2.8,3.1,1.0,0x9a7047);
-      block(sx,3.18,sz,3.0,.18,1.15,0xd2a56c);
-      for(const level of [.75,1.65,2.55]){
-        block(sx,level,sz+.62,2.8,.12,.28,0xc89a62);
+      for(const z of [-8,-15]){
+        const sx=side*8.5;
+        visibleBlock(sx,2.3,z,3.4,4.6,.65,0x8c633e);
+        visibleBlock(sx,4.65,z,3.8,.2,.9,0xd0a46c);
+        for(const level of [1.2,2.3,3.4]){
+          visibleBlock(sx,level,z-.48,3.4,.13,.25,0xc99c63);
+        }
+        colliders.push({x:sx,z,w:3.4,d:.65,h:4.6});
       }
-      block(sx,1.0,sz-.8,1.5,1.8,1.4,0x735238);
-      block(sx,2.0,sz-.8,1.58,.14,1.48,0xb98752);
+      visibleBlock(side*4.5,1,-10,2.1,2,2.1,0x9a7047);
+      visibleBlock(side*4.5,2.05,-10,2.2,.16,2.2,0xd0a46c);
+      colliders.push({x:side*4.5,z:-10,w:2.1,d:2.1,h:2});
+    }
+    // Overhead crossbeams and bright strip lights make the warehouse read as an interior.
+    for(const z of [-20,-12,-4,4,12,20]){
+      visibleBlock(0,12.7,z,46,.35,.45,0x8b7965);
+      const lightStrip=visibleBlock(0,13.25,z,5,.12,.8,0xffe5a8);
+      lightStrip.material.color.setHex(0xffe5a8);
     }
   }
   // A bright spawn ring and an overhead entry frame make the arena unmistakable.
@@ -193,12 +221,12 @@ function selectCategory(n){activeCategory=n;gear=selectedByCategory[n];reloadUnt
 function cycleWeapon(step=1){const list=categoryIndices[activeCategory],at=list.indexOf(gear);gear=list[(at+step+list.length)%list.length];selectedByCategory[activeCategory]=gear;reloadUntil=0;buildGear();updateAmmo()}
 buildGear();
 const initialSpawn=spawnForMap(currentMap);
-const player={x:initialSpawn.x,z:initialSpawn.z,y:1.7,vx:0,vz:0,vy:0,yaw:0,pitch:-.38,score:0,health:100};
+const player={x:initialSpawn.x,z:initialSpawn.z,y:1.7,vx:0,vz:0,vy:0,yaw:0,pitch:currentMap==='warehouse'?-0.08:-.38,score:0,health:100};
 const remotes=new Map(),projectiles=[],effects=[];let flashAlpha=0,peer=null,hostMode=false,conns=new Map(),keys={},locked=false,canJump=true;
 function resetPlayerAtSpawn(mapId=currentMap){
   const spawn=spawnForMap(mapId);
   player.x=spawn.x;player.z=spawn.z;player.y=1.7;
-  player.vx=player.vz=player.vy=0;player.yaw=0;player.pitch=-.38;
+  player.vx=player.vz=player.vy=0;player.yaw=0;player.pitch=mapId==='warehouse'?-0.08:-.38;
   camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
   camera.position.set(player.x,player.y,player.z);
 }
