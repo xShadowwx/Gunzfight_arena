@@ -32,7 +32,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0a1425
 </section>
 <div class="gamebar"><span>PLAYERS: <b id="players">1</b></span><span>YOUR TAGS: <b id="score">0</b></span><span>ROOM: <b id="roomlabel">—</b></span></div>
 <canvas id="arena" width="960" height="540"></canvas>
-<p class="hint"><b>Controls:</b> <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> move · Move your mouse to aim · Click to launch an energy orb. On touch screens, drag to move and tap to launch. Share your room code with a friend to play together.</p>
+<p class="hint"><b>Controls:</b> <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> move · Move your mouse to aim · Click to launch an energy orb. Touch controls: drag to move. Share your room code with a friend to play together.</p>
 </main>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -94,7 +94,6 @@ function fire(){
  const a=Math.atan2(mouse.y-me.y,mouse.x-me.x),shot={x:me.x+Math.cos(a)*22,y:me.y+Math.sin(a)*22,vx:Math.cos(a)*8,vy:Math.sin(a)*8,color:me.color,owner:me.id};
  shots.push({...shot,life:70});sendAll({type:'shot',shot});
 }
-canvas.addEventListener('click',e=>{if(e.pointerType==='mouse')fire()});
 function blocked(x,y){return obstacles.some(o=>x>o.x-14&&x<o.x+o.w+14&&y>o.y-14&&y<o.y+o.h+14)}
 function draw(){
  ctx.clearRect(0,0,W,H);ctx.fillStyle='#0a1425';ctx.fillRect(0,0,W,H);
