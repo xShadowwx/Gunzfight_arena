@@ -7,7 +7,7 @@
 button,input{border:1px solid #64748b;border-radius:7px;padding:9px 11px;font:inherit}button{background:#f4bf65;color:#1d2734;font-weight:800;cursor:pointer}button.alt{background:#29364a;color:#fff}input{background:#111827;color:white;width:150px}
 #status{font-size:12px;color:#d1d9e5;align-self:center}
 #hud{position:fixed;left:14px;bottom:14px;display:flex;gap:8px;pointer-events:none;flex-wrap:wrap}
-.stat{min-width:100px} .big{font-size:21px;font-weight:900}
+.stat{min-width:100px} .big{font-size:21px;font-weight:900}.healthStat{min-width:150px}.healthTrack{height:9px;width:100%;margin:5px 0 3px;background:#344154;border-radius:99px;overflow:hidden}.healthFill{height:100%;width:100%;background:linear-gradient(90deg,#39d98a,#b5ed69);border-radius:99px;transition:width .18s ease}
 #weapon{position:fixed;right:16px;bottom:16px;text-align:right;pointer-events:none}
 #weaponName{font-size:20px;font-weight:900;color:#f4bf65}#ammo{font-size:14px;font-weight:800;letter-spacing:1px;color:#dce7f4;margin-top:3px}
 #cross{position:fixed;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none}
