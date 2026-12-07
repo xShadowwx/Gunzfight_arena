@@ -5,7 +5,7 @@ import { gearDefs as weaponDefinitions } from './weapons.js';
 (()=>{
 
 const mount=document.getElementById('game'),statusEl=document.getElementById('status');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb3c5);scene.fog=new THREE.Fog(0x9bb3c5,55,115);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x858985);scene.fog=new THREE.Fog(0x858985,85,150);
 const camera=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,.1,120);camera.position.set(0,1.7,12);camera.rotation.order='YXZ';camera.rotation.x=-.16;scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe8f3ff,0x66705f,2.5));scene.add(new THREE.AmbientLight(0xffffff,.55));
