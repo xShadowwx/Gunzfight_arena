@@ -106,7 +106,7 @@ function draw(){
 }
 function tick(t){
  let dx=(keys.d?1:0)-(keys.a?1:0),dy=(keys.s?1:0)-(keys.w?1:0);if(dx||dy){const n=Math.hypot(dx,dy);dx=dx/n*3.3;dy=dy/n*3.3;const nx=Math.max(28,Math.min(W-28,me.x+dx)),ny=Math.max(28,Math.min(H-28,me.y+dy));if(!blocked(nx,me.y))me.x=nx;if(!blocked(me.x,ny))me.y=ny}
- for(const s of shots){s.x+=s.vx;s.y+=s.vy;s.life--;if(s.x<0||s.x>W||s.y<0||s.y>H)s.life=0}
+ for(const s of shots){s.x+=s.vx;s.y+=s.vy;s.life--;if(s.owner!==me.id&&Math.hypot(s.x-me.x,s.y-me.y)<21){me.score++;s.life=0;status('Tagged! Nice shot.');updateCounts()}if(s.x<0||s.x>W||s.y<0||s.y>H)s.life=0}
  shots=shots.filter(s=>s.life>0);
  if(t-lastSend>50){sendAll({type:'state',player:{x:me.x,y:me.y,color:me.color,name:'PLAYER'}});lastSend=t}
  draw();requestAnimationFrame(tick)
