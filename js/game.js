@@ -6,7 +6,7 @@ import { gearDefs as weaponDefinitions } from './weapons.js';
 
 const mount=document.getElementById('game'),statusEl=document.getElementById('status');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x858985);scene.fog=new THREE.Fog(0x858985,85,150);
-const camera=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,.1,120);camera.position.set(0,1.7,12);camera.rotation.order='YXZ';camera.rotation.x=.18;scene.add(camera);
+const camera=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,.1,420);camera.position.set(0,1.7,12);camera.rotation.order='YXZ';camera.rotation.x=-.16;scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe8f3ff,0x66705f,2.5));scene.add(new THREE.AmbientLight(0xffffff,.55));
 const sun=new THREE.DirectionalLight(0xfff1d5,2.3);sun.position.set(-9,18,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
@@ -26,7 +26,7 @@ function spawnForMap(mapId){
   return {x:0,z:0};
 }
 function buildMap(mapId){
-  currentMap=mapId;
+  currentMap='mega';
   while(arenaGroup.children.length){
     const o=arenaGroup.children[0];
     arenaGroup.remove(o);
@@ -37,134 +37,70 @@ function buildMap(mapId){
     }
   }
   colliders.length=0;
-  const palettes={
-    industrial:{sky:0x858985,floor:0x555b55,grid:0x8b927e,trim:0xd29b54},
-    rooftop:{sky:0x88827a,floor:0x50545a,grid:0x9b927e,trim:0xe1b66d},
-    warehouse:{sky:0x77736c,floor:0x514b43,grid:0x9c8060,trim:0xd0a36a}
-  };
-  const p=palettes[mapId]||palettes.industrial;
-  scene.background.setHex(p.sky);
-  scene.fog=new THREE.Fog(p.sky,85,150);
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshBasicMaterial({color:p.floor,side:THREE.DoubleSide}));
-  floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;arenaGroup.add(floor);
-  const grid=new THREE.GridHelper(80,40,p.grid,0x777b70);grid.position.y=-.055;arenaGroup.add(grid);
-  // Clear arena boundary walls make the playable space visible from spawn.
-  wall(0,-22,46,1,5,0x454d50);wall(0,22,46,1,5,0x454d50);
-  wall(-22,0,1,46,5,0x454d50);wall(22,0,1,46,5,0x454d50);
-  // Painted floor lanes and spawn pads add strong visual landmarks.
-  const stripeMat=new THREE.MeshStandardMaterial({color:p.trim,roughness:.9});
-  for(const z of [-17,-8,0,8,17]){
-    const stripe=new THREE.Mesh(new THREE.BoxGeometry(34,.025,.12),stripeMat);
+  const sky=0x8795a0;
+  scene.background.setHex(sky);
+  scene.fog=new THREE.Fog(sky,240,360);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshBasicMaterial({color:0x555d60,side:THREE.DoubleSide}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=-.08;arenaGroup.add(floor);
+  const grid=new THREE.GridHelper(180,90,0xb08a55,0x788184);
+  grid.position.y=-.055;arenaGroup.add(grid);
+
+  // One enormous industrial arena with a clear centre and four distinct combat zones.
+  wall(0,-86,174,2,9,0x35434a);wall(0,86,174,2,9,0x35434a);
+  wall(-86,0,2,174,9,0x35434a);wall(86,0,2,174,9,0x35434a);
+
+  // Wide painted lanes and a large central spawn pad.
+  for(const z of [-65,-45,-25,25,45,65]){
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(150,.035,.22),new THREE.MeshBasicMaterial({color:0xb08a55}));
     stripe.position.set(0,-.035,z);arenaGroup.add(stripe);
   }
-  const padMat=new THREE.MeshStandardMaterial({color:0x9b9b88,roughness:1});
-  for(const x of [-16,16]){
-    const pad=new THREE.Mesh(new THREE.BoxGeometry(4,.04,4),padMat);
-    pad.position.set(x,-.025,0);arenaGroup.add(pad);
+  const spawnPad=new THREE.Mesh(new THREE.CylinderGeometry(7,7,.12,48),new THREE.MeshBasicMaterial({color:0x9a9c91}));
+  spawnPad.position.set(0,-.015,0);arenaGroup.add(spawnPad);
+  const spawnRing=new THREE.Mesh(new THREE.RingGeometry(7.2,7.7,64),new THREE.MeshBasicMaterial({color:0xf0bd62,side:THREE.DoubleSide}));
+  spawnRing.rotation.x=-Math.PI/2;spawnRing.position.y=.06;arenaGroup.add(spawnRing);
+
+  // Large containers create lanes without blocking the spawn point.
+  for(const [x,z,w,d,h,c] of [
+    [-28,-34,18,7,5,0x92704d],[0,-48,22,8,6,0x68777b],[30,-30,18,7,5,0x92704d],
+    [-38,0,9,22,6,0x68777b],[38,0,9,22,6,0x92704d],
+    [-30,34,20,8,5,0x92704d],[2,48,24,8,6,0x68777b],[34,34,18,7,5,0x92704d],
+    [-58,-58,14,10,7,0x58666b],[58,-58,14,10,7,0x58666b],
+    [-58,58,14,10,7,0x58666b],[58,58,14,10,7,0x58666b]
+  ]){
+    block(x,h/2,z,w,h,d,c);block(x,h+.12,z,w+.25,.24,d+.25,0xc4a16b);
+    colliders.push({x,z,w,d,h});
   }
-  if(mapId==='industrial'){
-    // Industrial Facility: heavy containers, machinery, tanks and overhead pipework.
-    wall(-9,-8,6,2.2,2.8,0x98734f);wall(9,-8,6,2.2,2.8,0x98734f);
-    wall(-9,8,6,2.2,2.8,0x98734f);wall(9,8,6,2.2,2.8,0x98734f);
-    wall(-15,0,2.2,5,3.2,0x747d7b);wall(15,0,2.2,5,3.2,0x747d7b);
-    for(let i=0;i<6;i++){
-      const x=(i%3)*12-12,z=i<3?-15:15;
-      const tank=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,4.5,16),mat(0x8a9690));
-      tank.position.set(x,2.25,z);tank.castShadow=true;arenaGroup.add(tank);
-      const cap=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,.22,16),mat(0xc2a36d));
-      cap.position.set(x,4.55,z);arenaGroup.add(cap);
-      colliders.push({x,z,w:2.5,d:2.5,h:4.5});
-    }
-    for(const x of [-18,-6,6,18]){
-      const pipe=block(x,4.3,-2, .35,.35,34,0xb18b56);
-      pipe.castShadow=true;
-    }
-    for(const x of [-20,20])for(const z of [-16,16])block(x,2.7,z,1,5.4,1,0x626b6b);
-  }else if(mapId==='rooftop'){
-    // Rooftop District: skyline blocks, HVAC units, safety rails and rooftop pads.
-    for(const [x,z,w,d,h] of [[-16,-13,9,7,5],[16,-13,9,7,5],[-16,13,9,7,5],[16,13,9,7,5]]){
-      block(x,h/2,z,w,h,d,0x626d79);
-      block(x,h+.12,z,w+.3,.24,d+.3,0xb0a18a);
-      colliders.push({x,z,w,d,h});
-    }
-    wall(-7,-7,7,1.1,2.4,0x8d969b);wall(7,7,7,1.1,2.4,0x8d969b);
-    wall(-7,7,1.1,7,2.4,0x8d969b);wall(7,-7,1.1,7,2.4,0x8d969b);
-    for(const [x,z] of [[-13,0],[13,0],[0,-13],[0,13]]){
-      block(x,.8,z,4,1.6,3,0x4c5962);
-      block(x,1.68,z,4.2,.16,3.2,0xc2b18c);
-      colliders.push({x,z,w:4,d:3,h:1.6});
-    }
-    for(let i=-1;i<=1;i++){
-      const vent=block(i*6,1.1,6,2.2,2.2,2.2,0x78868c);
-      block(i*6,2.25,6,2.4,.18,2.4,0xb6a78e);
-      colliders.push({x:i*6,z:6,w:2.2,d:2.2,h:2.2});
-    }
-  }else{
-    // Abandoned Warehouse: tall shelving, crates, loading bays and support beams.
-    wall(-10,-9,10,1,3,0x826548);wall(10,-9,10,1,3,0x826548);
-    wall(-10,9,10,1,3,0x826548);wall(10,9,10,1,3,0x826548);
-    for(let row=0;row<3;row++)for(let col=0;col<4;col++){
-      const x=-15+col*10,z=-12+row*12;
-      block(x,1.45,z,3.2,2.9,5.8,0x876744);
-      block(x,3.0,z,3.5,.18,6.1,0xb08a5c);
-      colliders.push({x,z,w:3.2,d:5.8,h:2.9});
-      for(const level of [1.0,2.0])block(x,level,z-2.96,3.2,.09,.12,0xd1ae78);
-    }
-    for(const x of [-20,20])for(const z of [-18,0,18])block(x,2.5,z,.8,5,.8,0x71695d);
-    for(const x of [-15,15]){
-      const lamp=new THREE.Mesh(new THREE.BoxGeometry(3,.18,1),new THREE.MeshBasicMaterial({color:0xffe7a3}));
-      lamp.position.set(x,4.8,0);arenaGroup.add(lamp);
-    }
-    // A complete enclosed warehouse shell guarantees the player is inside the level.
-    visibleBlock(-24,7,0,1,14,50,0x4a4036);
-    visibleBlock(24,7,0,1,14,50,0x4a4036);
-    visibleBlock(0,7,-24,50,14,1,0x4a4036);
-    visibleBlock(0,7,24,50,14,1,0x4a4036);
-    const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(48,48),new THREE.MeshBasicMaterial({color:0x343638,side:THREE.DoubleSide}));
-    ceiling.rotation.x=Math.PI/2;ceiling.position.y=14.05;arenaGroup.add(ceiling);
-    // Big shutter door straight ahead from the new spawn, with bright frame pieces.
-    visibleBlock(0,4.2,-18,15,8.4,.5,0x697078);
-    visibleBlock(0,8.65,-18,16,.35,.9,0xd3a15e);
-    visibleBlock(-7.8,4.2,-18,.4,8.7,.9,0xd3a15e);
-    visibleBlock(7.8,4.2,-18,.4,8.7,.9,0xd3a15e);
-    visibleBlock(0,1.1,-17.7,7.5,2.1,.18,0x9a754d);
-    colliders.push({x:0,z:-18,w:15,d:.7,h:8.4});
-    // Shelving lines both sides of the spawn aisle.
-    for(const side of [-1,1]){
-      for(const z of [-8,-15]){
-        const sx=side*8.5;
-        visibleBlock(sx,2.3,z,3.4,4.6,.65,0x8c633e);
-        visibleBlock(sx,4.65,z,3.8,.2,.9,0xd0a46c);
-        for(const level of [1.2,2.3,3.4]){
-          visibleBlock(sx,level,z-.48,3.4,.13,.25,0xc99c63);
-        }
-        colliders.push({x:sx,z,w:3.4,d:.65,h:4.6});
-      }
-      visibleBlock(side*4.5,1,-10,2.1,2,2.1,0x9a7047);
-      visibleBlock(side*4.5,2.05,-10,2.2,.16,2.2,0xd0a46c);
-      colliders.push({x:side*4.5,z:-10,w:2.1,d:2.1,h:2});
-    }
-    // Overhead crossbeams and bright strip lights make the warehouse read as an interior.
-    for(const z of [-20,-12,-4,4,12,20]){
-      visibleBlock(0,12.7,z,46,.35,.45,0x8b7965);
-      const lightStrip=visibleBlock(0,13.25,z,5,.12,.8,0xffe5a8);
-      lightStrip.material.color.setHex(0xffe5a8);
+
+  // Four landmark structures make the scale and direction of the arena obvious.
+  for(const [x,z] of [[-65,-25],[65,-25],[-65,25],[65,25]]){
+    block(x,7,z,8,14,8,0x46545b);
+    block(x,14.2,z,9,.4,9,0xd1a45f);
+    colliders.push({x,z,w:8,d:8,h:14});
+    for(let level=1;level<4;level++){
+      const band=block(x,level*3.2,z,8.2,.18,8.2,0x9a7952);
     }
   }
-  // A bright spawn ring and an overhead entry frame make the arena unmistakable.
-  const spawn=spawnForMap(mapId),gateZ=spawn.z-9;
-  const spawnRing=new THREE.Mesh(
-    new THREE.RingGeometry(1.5,1.9,48),
-    new THREE.MeshBasicMaterial({color:p.trim,side:THREE.DoubleSide})
-  );
-  spawnRing.rotation.x=-Math.PI/2;
-  spawnRing.position.set(spawn.x,-.025,spawn.z);
-  arenaGroup.add(spawnRing);
-  for(const side of [-1,1]){
-    block(spawn.x+side*5.2,2.25,gateZ,.55,4.5,.55,p.trim);
+
+  // Scattered low cover keeps open sightlines and multiple routes.
+  for(const [x,z] of [[-16,-18],[16,-18],[-18,18],[18,18],[-48,18],[48,-18],[-48,-18],[48,18],[-5,-66],[5,66]]){
+    block(x,1.25,z,5,2.5,5,0x7c8580);
+    block(x,2.58,z,5.2,.16,5.2,0xd0a46c);
+    colliders.push({x,z,w:5,d:5,h:2.5});
   }
-  block(spawn.x,4.5,gateZ,10.9,.55,.55,p.trim);
+
+  // Tall light towers and overhead pipe runs are visible across the map.
+  for(const x of [-72,-24,24,72]){
+    for(const z of [-72,72]){
+      block(x,6,z,1.2,12,1.2,0x39474d);
+      block(x,12.2,z,5,.35,2,0xffe2a0);
+    }
+  }
+  for(const z of [-60,60]){
+    const pipe=block(0,10,z,145,.45,.45,0xb18b56);
+    pipe.castShadow=true;
+  }
 }
+
 buildMap('industrial');
 // Stylized held arcade launcher built from simple shapes; no realistic weapon model.
 const handRig=new THREE.Group();camera.add(handRig);handRig.position.set(.42,-.38,-.8);
@@ -219,12 +155,12 @@ function selectCategory(n){activeCategory=n;gear=selectedByCategory[n];reloadUnt
 function cycleWeapon(step=1){const list=categoryIndices[activeCategory],at=list.indexOf(gear);gear=list[(at+step+list.length)%list.length];selectedByCategory[activeCategory]=gear;reloadUntil=0;buildGear();updateAmmo()}
 buildGear();
 const initialSpawn=spawnForMap(currentMap);
-const player={x:initialSpawn.x,z:initialSpawn.z,y:1.7,vx:0,vz:0,vy:0,yaw:0,pitch:.18,score:0,health:100};
+const player={x:initialSpawn.x,z:initialSpawn.z,y:1.7,vx:0,vz:0,vy:0,yaw:0,pitch:-.16,score:0,health:100};
 const remotes=new Map(),projectiles=[],effects=[];let flashAlpha=0,peer=null,hostMode=false,conns=new Map(),keys={},locked=false,canJump=true;
 function resetPlayerAtSpawn(mapId=currentMap){
   const spawn=spawnForMap(mapId);
   player.x=spawn.x;player.z=spawn.z;player.y=1.7;
-  player.vx=player.vz=player.vy=0;player.yaw=0;player.pitch=.18;
+  player.vx=player.vz=player.vy=0;player.yaw=0;player.pitch=-.16;
   camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
   camera.position.set(player.x,player.y,player.z);
 }
@@ -306,7 +242,7 @@ addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{k
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.025);if(reloadUntil&&performance.now()>=reloadUntil){const a=ammoState[gear],take=Math.min(ammoCapacity(gear)-a.mag,a.reserve);a.mag+=take;a.reserve-=take;reloadUntil=0;updateAmmo();say('Magazine reloaded')}const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);slideCooldown=Math.max(0,slideCooldown-dt);if(sliding){slideTime-=dt;if(slideTime<=0)sliding=false}let moveX=0,moveZ=0;if(sliding){moveX=slideDirX*15;moveZ=slideDirZ*15}else{let inputX=-Math.sin(player.yaw)*forward+Math.cos(player.yaw)*side,inputZ=-Math.cos(player.yaw)*forward-Math.sin(player.yaw)*side;const inputLen=Math.hypot(inputX,inputZ);if(inputLen>1){inputX/=inputLen;inputZ/=inputLen}const sprint=keys.ShiftLeft||keys.ShiftRight;const speed=sprint?10:7.5;moveX=inputX*speed;moveZ=inputZ*speed}const targetVX=moveX,targetVZ=moveZ;const accel=sliding?24:55;player.vx+=(targetVX-player.vx)*Math.min(1,accel*dt);player.vz+=(targetVZ-player.vz)*Math.min(1,accel*dt);if(!sliding&&forward===0&&side===0){const damping=Math.exp(-18*dt);player.vx*=damping;player.vz*=damping;if(Math.abs(player.vx)<.025)player.vx=0;if(Math.abs(player.vz)<.025)player.vz=0}if(isFiring)shoot(gear);movePlayer(player.vx*dt,player.vz*dt);player.vy-=18*dt;player.y+=player.vy*dt;if(player.vy<=0){for(const c of colliders){const inside=Math.abs(player.x-c.x)<c.w/2-.05&&Math.abs(player.z-c.z)<c.d/2-.05;if(inside&&player.y-1.7<c.h&&player.y-1.7>c.h-.65){player.y=c.h+1.7;player.vy=0;canJump=true;break}}}if(player.y<1.7){player.y=1.7;player.vy=0;canJump=true}camera.position.set(player.x,player.y-(sliding?.48:0),player.z);const sprinting=(keys.ShiftLeft||keys.ShiftRight)&&Math.abs(forward)+Math.abs(side)>0;sprintBlend+=(Number(sprinting)-sprintBlend)*Math.min(1,dt*9);const moveBob=Math.sin(performance.now()*.012)*.018*(Math.abs(forward)+Math.abs(side)>0?1:0);camera.fov+=(78+6*sprintBlend-camera.fov)*Math.min(1,dt*5);camera.updateProjectionMatrix();handRig.position.x=.42+Math.sin(performance.now()*.008)*(.012+sprintBlend*.018);handRig.position.y=(sliding?-.52:-.38)+moveBob-sprintBlend*.025;handRig.rotation.z=Math.sin(performance.now()*.009)*.012*sprintBlend;for(let i=projectiles.length-1;i>=0;i--){
 const p=projectiles[i],def=gearDefs[p.gear];p.velocity.y-=def.gravity*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.life-=dt;
-let remove=p.life<=0||Math.abs(p.mesh.position.x)>23||Math.abs(p.mesh.position.z)>23;
+let remove=p.life<=0||Math.abs(p.mesh.position.x)>90||Math.abs(p.mesh.position.z)>90;
 if(def.bounce>0&&p.mesh.position.y<.13&&p.bounces<3){p.mesh.position.y=.13;p.velocity.y=Math.abs(p.velocity.y)*def.bounce;p.velocity.x*=.82;p.velocity.z*=.82;p.bounces++}
 if(p.owner===(peer?peer.id:'local')){for(const [id,target] of remotes){const targetPoint=target.position.clone().add(new THREE.Vector3(0,1,0));if(p.mesh.position.distanceTo(targetPoint)<.72){if(def.special)triggerSpecial(p,def);player.score++;document.getElementById('score').textContent=player.score;document.getElementById('tags').textContent=player.score;remove=true;say('Nice tag!');break}}}
 if(p.owner!==(peer?peer.id:'local')){const dist=p.mesh.position.distanceTo(camera.position);if(dist<.85){if(def.special)triggerSpecial(p,def);player.health=Math.max(0,player.health-20);updateHealth();remove=true;if(player.health<=0){player.health=100;resetPlayerAtSpawn(currentMap);updateHealth();say('Respawned — health restored')}else say('Hit! Health: '+player.health)}}
