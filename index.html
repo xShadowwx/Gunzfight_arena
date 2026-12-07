@@ -76,7 +76,7 @@ let activeCategory=0,gear=0,lastShot=0,sliding=false,slideTime=0,slideCooldown=0
 function buildGear(){
 while(handRig.children.length)handRig.remove(handRig.children[0]);
 const g=gearDefs[gear],dark=mat(0x394653,.55),light=mat(0xf4e7ce,.48);
-const body=new THREE.Mesh(new THREE.BoxGeometry(g.model==='lobber'||g.model==='bounce'||g.model==='goo'?.34:.28,.22,g.model==='sprayer'?.72:.62),mat(g.color,.42));body.position.set(0,0,-.12);handRig.add(body);
+const body=new THREE.Mesh(new THREE.BoxGeometry((g.model==='lobber'||g.model==='bounce'||g.model==='goo')?.34:.28,.22,g.model==='sprayer'?.72:.62),mat(g.color,.42));body.position.set(0,0,-.12);handRig.add(body);
 const top=new THREE.Mesh(new THREE.BoxGeometry(.2,.1,.23),light);top.position.set(0,.15,-.05);handRig.add(top);
 const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(g.model==='lobber'?.14:.095,g.model==='lobber'?.16:.13,.28,12),dark);nozzle.rotation.x=Math.PI/2;nozzle.position.z=-.48;handRig.add(nozzle);
 const grip=new THREE.Mesh(new THREE.BoxGeometry(.13,.25,.16),dark);grip.position.set(0,-.2,.03);grip.rotation.x=-.2;handRig.add(grip);
@@ -132,6 +132,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
 const p=projectiles[i],def=gearDefs[p.gear];p.velocity.y-=def.gravity*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.life-=dt;
 let remove=p.life<=0||Math.abs(p.mesh.position.x)>23||Math.abs(p.mesh.position.z)>23;
 if(def.bounce>0&&p.mesh.position.y<.13&&p.bounces<3){p.mesh.position.y=.13;p.velocity.y=Math.abs(p.velocity.y)*def.bounce;p.velocity.x*=.82;p.velocity.z*=.82;p.bounces++}
+if(p.owner===(peer?peer.id:'local')){for(const [id,target] of remotes){const targetPoint=target.position.clone().add(new THREE.Vector3(0,1,0));if(p.mesh.position.distanceTo(targetPoint)<.72){player.score++;document.getElementById('score').textContent=player.score;document.getElementById('tags').textContent=player.score;remove=true;say('Nice tag!');break}}}
 if(p.owner!==(peer?peer.id:'local')){const dist=p.mesh.position.distanceTo(camera.position);if(dist<.75){player.score++;document.getElementById('score').textContent=player.score;document.getElementById('tags').textContent=player.score;remove=true;say('Tagged! Keep moving!')}}
 if(remove){scene.remove(p.mesh);projectiles.splice(i,1)}
 }if(performance.now()-lastSend>70){sendAll({type:'state',p:{x:player.x,z:player.z,yaw:player.yaw}});lastSend=performance.now()}renderer.render(scene,camera)}
