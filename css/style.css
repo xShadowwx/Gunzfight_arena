@@ -9,7 +9,7 @@ button,input{border:1px solid #64748b;border-radius:7px;padding:9px 11px;font:in
 #hud{position:fixed;left:14px;bottom:14px;display:flex;gap:8px;pointer-events:none;flex-wrap:wrap}
 .stat{min-width:100px} .big{font-size:21px;font-weight:900}
 #weapon{position:fixed;right:16px;bottom:16px;text-align:right;pointer-events:none}
-#weaponName{font-size:20px;font-weight:900;color:#f4bf65}
+#weaponName{font-size:20px;font-weight:900;color:#f4bf65}#ammo{font-size:14px;font-weight:800;letter-spacing:1px;color:#dce7f4;margin-top:3px}
 #cross{position:fixed;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 4px #000}
 #cross:before{left:8px;top:1px;width:2px;height:16px}#cross:after{left:1px;top:8px;width:16px;height:2px}
