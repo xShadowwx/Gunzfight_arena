@@ -100,9 +100,30 @@ function addRemote(id,p){let obj=remotes.get(id);if(!obj){obj=new THREE.Group();
 function removeRemote(id){const o=remotes.get(id);if(o){scene.remove(o);remotes.delete(id);counts()}}
 function setupConn(c,hostSide){c.on('open',()=>{conns.set(c.peer,c);if(hostSide){c.send({type:'welcome',p:{x:player.x,z:player.z,yaw:player.yaw}});for(const [id,o] of remotes)c.send({type:'state',id,p:{x:o.position.x,z:o.position.z,yaw:o.rotation.y}})}else say('Connected to room!');counts()});c.on('data',d=>{if(!d)return;if(d.type==='map'){buildMap(d.map);player.x=0;player.z=12;player.y=1.7;player.vx=player.vz=player.vy=0;camera.position.set(player.x,player.y,player.z)}if(d.type==='state'){addRemote(c.peer,d.p);if(hostMode)relay(c.peer,d)}if(d.type==='shot'){spawnShot(d.p,d.gear,d.owner,false);if(hostMode)relay(c.peer,d)}if(d.type==='welcome'){addRemote(c.peer,d.p);say('Joined the arena!')}if(d.type==='leave')removeRemote(d.id)});c.on('close',()=>{conns.delete(c.peer);removeRemote(c.peer);say('A player disconnected')});c.on('error',()=>say('Connection issue — try again'))}
 function makePeer(){if(!window.Peer){say('Multiplayer service did not load');return null}return new Peer()}
-document.getElementById('host').onclick=()=>{if(peer)peer.destroy();conns.clear();remotes.forEach((o)=>scene.remove(o));remotes.clear();hostMode=true;peer=makePeer();if(!peer)return;say('Creating room…');peer.on('open',id=>{document.getElementById('room').value=id;say('Room ready — share your code')});peer.on('connection',c=>setupConn(c,true));peer.on('error',e=>say('Room error: '+e.type))};
-document.getElementById('join').onclick=()=>{const id=document.getElementById('room').value.trim();if(!id){say('Enter a room code');return}if(peer)peer.destroy();conns.clear();hostMode=false;peer=makePeer();if(!peer)return;say('Connecting…');peer.on('open',()=>setupConn(peer.connect(id,{reliable:true}),false));peer.on('error',e=>say('Could not join: '+e.type))};
-document.getElementById('copy').onclick=async()=>{const id=document.getElementById('room').value.trim();if(!id){say('Create a room first');return}try{await navigator.clipboard.writeText(id);say('Room code copied')}catch{say('Copy the room code from the box')}};
+const hostBtn=document.getElementById('host'),joinBtn=document.getElementById('join'),copyBtn=document.getElementById('copy'),roomInput=document.getElementById('room');
+let roomReady=false;
+function setRoomBusy(busy){hostBtn.disabled=busy;joinBtn.disabled=busy;hostBtn.textContent=busy?'PLEASE WAIT…':'CREATE ROOM';}
+function resetRoom(message){roomReady=false;setRoomBusy(false);if(peer){peer.destroy();peer=null}conns.clear();remotes.forEach(o=>scene.remove(o));remotes.clear();counts();say(message);}
+hostBtn.onclick=()=>{
+  resetRoom('Creating your room…');
+  hostMode=true;setRoomBusy(true);roomInput.value='';
+  peer=makePeer();if(!peer){setRoomBusy(false);return}
+  peer.on('open',id=>{roomReady=true;setRoomBusy(false);roomInput.value=id;roomInput.select();say('ROOM READY — copy this code and send it to your friend. They enter it and press JOIN.')});
+  peer.on('connection',c=>{setupConn(c,true);say('Friend connecting…');c.on('open',()=>say('FRIEND CONNECTED — choose a mode or start Practice Range.'))});
+  peer.on('error',e=>{const reason=e.type==='unavailable-id'?'That room ID is already taken. Create another room.':e.type==='network'?'Network connection failed. Check your connection and try again.':'Room could not be created ('+e.type+'). Try again.';resetRoom(reason)});
+};
+joinBtn.onclick=()=>{
+  const id=roomInput.value.trim();if(!id){say('Enter the room code your friend shared.');roomInput.focus();return}
+  resetRoom('Connecting to '+id+'…');hostMode=false;setRoomBusy(true);
+  peer=makePeer();if(!peer){setRoomBusy(false);return}
+  peer.on('open',()=>{const c=peer.connect(id,{reliable:true});setupConn(c,false);let connected=false;c.on('open',()=>{connected=true;roomReady=true;setRoomBusy(false);say('JOINED ROOM — you are connected to the host.')});c.on('error',()=>{if(!connected)resetRoom('Could not join that room. Check the code and make sure the host is still in the room.')});setTimeout(()=>{if(!connected&&peer){resetRoom('No response from that room. Check the code and ask the host to recreate it.')}},10000)});
+  peer.on('error',e=>resetRoom('Could not connect ('+e.type+'). Check the code and try again.'));
+};
+copyBtn.onclick=async()=>{
+  const id=roomInput.value.trim();if(!id||!roomReady||!hostMode){say('Create a room first. The code appears here when the room is ready.');return}
+  try{await navigator.clipboard.writeText(id);say('ROOM CODE COPIED — send it to your friend.')}
+  catch{roomInput.focus();roomInput.select();say('Select and copy the room code shown in the box.')}
+};
 function spawnShot(pos,g,owner,send=true){
 const def=gearDefs[g]||gearDefs[0];
 const geo=def.model==='bounce'?new THREE.IcosahedronGeometry(def.radius,1):def.model==='goo'||def.model==='lobber'||def.model==='puff'?new THREE.SphereGeometry(def.radius,10,8):def.model==='flicker'?new THREE.BoxGeometry(def.radius*1.8,def.radius*1.8,def.radius*1.8):new THREE.SphereGeometry(def.radius,10,8);
