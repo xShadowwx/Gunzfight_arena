@@ -6,7 +6,7 @@ import { gearDefs as weaponDefinitions } from './weapons.js';
 
 const mount=document.getElementById('game'),statusEl=document.getElementById('status');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb3c5);scene.fog=new THREE.Fog(0x9bb3c5,55,115);
-const camera=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,.1,120);camera.position.set(0,1.7,12);scene.add(camera);
+const camera=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,.1,120);camera.position.set(0,1.7,12);camera.rotation.order='YXZ';camera.rotation.x=-.16;scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe8f3ff,0x66705f,2.5));scene.add(new THREE.AmbientLight(0xffffff,.55));
 const sun=new THREE.DirectionalLight(0xfff1d5,2.3);sun.position.set(-9,18,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
@@ -17,24 +17,97 @@ function block(x,y,z,w,h,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w
 function wall(x,z,w,d,h=3,color=0xc3b69b){block(x,h/2,z,w,h,d,color);colliders.push({x,z,w,d,h})}
 let currentMap='industrial';
 function buildMap(mapId){
-  currentMap=mapId;while(arenaGroup.children.length){const o=arenaGroup.children[0];arenaGroup.remove(o);if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}}
+  currentMap=mapId;
+  while(arenaGroup.children.length){
+    const o=arenaGroup.children[0];
+    arenaGroup.remove(o);
+    if(o.geometry)o.geometry.dispose();
+    if(o.material){
+      if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());
+      else o.material.dispose();
+    }
+  }
   colliders.length=0;
-  const palettes={industrial:{sky:0x9bb3c5,floor:0x66766d,grid:0x52645a},rooftop:{sky:0x8aa9c9,floor:0x555e70,grid:0x6e7890},warehouse:{sky:0x777d88,floor:0x625d54,grid:0x8b806e}};
-  const p=palettes[mapId]||palettes.industrial;scene.background.setHex(p.sky);scene.fog.color.setHex(p.sky);
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(64,64),new THREE.MeshStandardMaterial({color:p.floor,roughness:1,side:THREE.DoubleSide}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;arenaGroup.add(floor);
-  const grid=new THREE.GridHelper(64,64,p.grid,0x899780);grid.position.y=-.025;arenaGroup.add(grid);
-  wall(0,-22,44,1,4,0x56616b);wall(0,22,44,1,4,0x56616b);wall(-22,0,1,44,4,0x56616b);wall(22,0,1,44,4,0x56616b);
+  const palettes={
+    industrial:{sky:0x858985,floor:0x555b55,grid:0x8b927e,trim:0xd29b54},
+    rooftop:{sky:0x88827a,floor:0x50545a,grid:0x9b927e,trim:0xe1b66d},
+    warehouse:{sky:0x77736c,floor:0x514b43,grid:0x9c8060,trim:0xd0a36a}
+  };
+  const p=palettes[mapId]||palettes.industrial;
+  scene.background.setHex(p.sky);
+  scene.fog=new THREE.Fog(p.sky,85,150);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:p.floor,roughness:1,side:THREE.DoubleSide}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;arenaGroup.add(floor);
+  const grid=new THREE.GridHelper(80,40,p.grid,0x777b70);grid.position.y=-.055;arenaGroup.add(grid);
+  // Clear arena boundary walls make the playable space visible from spawn.
+  wall(0,-22,46,1,5,0x454d50);wall(0,22,46,1,5,0x454d50);
+  wall(-22,0,1,46,5,0x454d50);wall(22,0,1,46,5,0x454d50);
+  // Painted floor lanes and spawn pads add strong visual landmarks.
+  const stripeMat=new THREE.MeshStandardMaterial({color:p.trim,roughness:.9});
+  for(const z of [-17,-8,0,8,17]){
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(34,.025,.12),stripeMat);
+    stripe.position.set(0,-.035,z);arenaGroup.add(stripe);
+  }
+  const padMat=new THREE.MeshStandardMaterial({color:0x9b9b88,roughness:1});
+  for(const x of [-16,16]){
+    const pad=new THREE.Mesh(new THREE.BoxGeometry(4,.04,4),padMat);
+    pad.position.set(x,-.025,0);arenaGroup.add(pad);
+  }
   if(mapId==='industrial'){
-    wall(-9,-8,5,2,2.2,0xb98f68);wall(9,-8,5,2,2.2,0xb98f68);wall(-9,8,5,2,2.2,0xb98f68);wall(9,8,5,2,2.2,0xb98f68);wall(0,0,2,7,1.7,0xd0c5a8);wall(-15,0,2,5,2.6,0x9d8266);wall(15,0,2,5,2.6,0x9d8266);
-    for(let i=0;i<6;i++){const x=(i%3)*12-12,z=i<3?-15:15;const tank=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,3.2,12),mat(0x7b8990));tank.position.set(x,1.6,z);arenaGroup.add(tank);colliders.push({x,z,w:2.2,d:2.2,h:3.2});}
+    // Industrial Facility: heavy containers, machinery, tanks and overhead pipework.
+    wall(-9,-8,6,2.2,2.8,0x98734f);wall(9,-8,6,2.2,2.8,0x98734f);
+    wall(-9,8,6,2.2,2.8,0x98734f);wall(9,8,6,2.2,2.8,0x98734f);
+    wall(0,0,2.4,7,2.1,0xb0a18a);
+    wall(-15,0,2.2,5,3.2,0x747d7b);wall(15,0,2.2,5,3.2,0x747d7b);
+    for(let i=0;i<6;i++){
+      const x=(i%3)*12-12,z=i<3?-15:15;
+      const tank=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,4.5,16),mat(0x8a9690));
+      tank.position.set(x,2.25,z);tank.castShadow=true;arenaGroup.add(tank);
+      const cap=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,.22,16),mat(0xc2a36d));
+      cap.position.set(x,4.55,z);arenaGroup.add(cap);
+      colliders.push({x,z,w:2.5,d:2.5,h:4.5});
+    }
+    for(const x of [-18,-6,6,18]){
+      const pipe=block(x,4.3,-2, .35,.35,34,0xb18b56);
+      pipe.castShadow=true;
+    }
+    for(const x of [-20,20])for(const z of [-16,16])block(x,2.7,z,1,5.4,1,0x626b6b);
   }else if(mapId==='rooftop'){
-    wall(-7,-7,7,1.2,2.2,0x65758a);wall(7,7,7,1.2,2.2,0x65758a);wall(-7,7,1.2,7,2.2,0x65758a);wall(7,-7,1.2,7,2.2,0x65758a);
-    wall(-14,0,2,8,1.4,0x8996aa);wall(14,0,2,8,1.4,0x8996aa);wall(0,-14,8,2,1.4,0x8996aa);wall(0,14,8,2,1.4,0x8996aa);
-    for(const [x,z] of [[-15,-15],[15,-15],[-15,15],[15,15]]){block(x,1.5,z,4,3,4,0x475569);block(x,3.1,z,4.2,.2,4.2,0xa6b4c5);colliders.push({x,z,w:4,d:4,h:3});}
+    // Rooftop District: skyline blocks, HVAC units, safety rails and rooftop pads.
+    for(const [x,z,w,d,h] of [[-16,-13,9,7,5],[16,-13,9,7,5],[-16,13,9,7,5],[16,13,9,7,5]]){
+      block(x,h/2,z,w,h,d,0x626d79);
+      block(x,h+.12,z,w+.3,.24,d+.3,0xb0a18a);
+      colliders.push({x,z,w,d,h});
+    }
+    wall(-7,-7,7,1.1,2.4,0x8d969b);wall(7,7,7,1.1,2.4,0x8d969b);
+    wall(-7,7,1.1,7,2.4,0x8d969b);wall(7,-7,1.1,7,2.4,0x8d969b);
+    for(const [x,z] of [[-13,0],[13,0],[0,-13],[0,13]]){
+      block(x,.8,z,4,1.6,3,0x4c5962);
+      block(x,1.68,z,4.2,.16,3.2,0xc2b18c);
+      colliders.push({x,z,w:4,d:3,h:1.6});
+    }
+    for(let i=-1;i<=1;i++){
+      const vent=block(i*6,1.1,0,2.2,2.2,2.2,0x78868c);
+      block(i*6,2.25,0,2.4,.18,2.4,0xb6a78e);
+      colliders.push({x:i*6,z:0,w:2.2,d:2.2,h:2.2});
+    }
   }else{
-    wall(-10,-9,10,1,2.4,0x8b6d4d);wall(10,-9,10,1,2.4,0x8b6d4d);wall(-10,9,10,1,2.4,0x8b6d4d);wall(10,9,10,1,2.4,0x8b6d4d);
-    for(let row=0;row<3;row++)for(let col=0;col<4;col++){const x=-15+col*10,z=-12+row*12;block(x,1.25,z,2.8,2.5,5.5,0x8d6848);colliders.push({x,z,w:2.8,d:5.5,h:2.5});block(x,2.65,z,3,.18,5.7,0xb18a60);}
-    wall(0,0,5,1.2,1.4,0xa98b69);wall(0,4,1.2,5,1.4,0xa98b69);
+    // Abandoned Warehouse: tall shelving, crates, loading bays and support beams.
+    wall(-10,-9,10,1,3,0x826548);wall(10,-9,10,1,3,0x826548);
+    wall(-10,9,10,1,3,0x826548);wall(10,9,10,1,3,0x826548);
+    for(let row=0;row<3;row++)for(let col=0;col<4;col++){
+      const x=-15+col*10,z=-12+row*12;
+      block(x,1.45,z,3.2,2.9,5.8,0x876744);
+      block(x,3.0,z,3.5,.18,6.1,0xb08a5c);
+      colliders.push({x,z,w:3.2,d:5.8,h:2.9});
+      for(const level of [1.0,2.0])block(x,level,z-2.96,3.2,.09,.12,0xd1ae78);
+    }
+    wall(0,0,5,1.2,1.8,0x9b7a54);wall(0,4,1.2,5,1.8,0x9b7a54);
+    for(const x of [-20,20])for(const z of [-18,0,18])block(x,2.5,z,.8,5,.8,0x71695d);
+    for(const x of [-15,15]){
+      const lamp=new THREE.Mesh(new THREE.BoxGeometry(3,.18,1),new THREE.MeshStandardMaterial({color:0xe7d7a8,emissive:0x6d5730,emissiveIntensity:.35}));
+      lamp.position.set(x,4.8,0);arenaGroup.add(lamp);
+    }
   }
 }
 buildMap('industrial');
@@ -159,7 +232,7 @@ function movePlayer(dx,dz){
     if(Math.abs(sz)>.00001){if(!collides(player.x,player.z+sz))player.z+=sz;else player.vz=0}
   }
 }
-function applySelectedMap(){buildMap(document.getElementById('mapSelect').value);player.x=0;player.z=12;player.y=1.7;player.vx=player.vz=player.vy=0;player.yaw=0;player.pitch=0;camera.rotation.order='YXZ';camera.rotation.set(0,0,0,'YXZ');camera.position.set(player.x,player.y,player.z);for(const p of projectiles)scene.remove(p.mesh);projectiles.length=0;}
+function applySelectedMap(){buildMap(document.getElementById('mapSelect').value);player.x=0;player.z=12;player.y=1.7;player.vx=player.vz=player.vy=0;player.yaw=0;player.pitch=-.16;camera.rotation.order='YXZ';camera.rotation.set(player.pitch,0,0,'YXZ');camera.position.set(player.x,player.y,player.z);for(const p of projectiles)scene.remove(p.mesh);projectiles.length=0;}
 function lock(){renderer.domElement.requestPointerLock?.()}
 document.getElementById('play').onclick=()=>{applySelectedMap();document.getElementById('start').style.display='none';lock()};document.getElementById('mapSelect').onchange=()=>say('Selected map: '+document.getElementById('mapSelect').selectedOptions[0].text);document.getElementById('settingsBtn').onclick=()=>{const p=document.getElementById('settingsPanel');p.style.display=p.style.display==='none'?'block':'none'};document.querySelectorAll('.queueBtn').forEach(b=>b.onclick=()=>{const mode=b.dataset.mode;if(!peer){say('Create or join a party room first to queue with friends. Practice Range is available solo.');return}if(conns.size<1){say('Waiting in '+mode+' queue · Invite a friend with your room code');return}applySelectedMap();if(hostMode)sendAll({type:'map',map:currentMap});document.getElementById('start').style.display='none';say(mode+' match starting — party connected');lock()});document.getElementById('quality').onchange=e=>{renderer.setPixelRatio(Math.min(devicePixelRatio,e.target.value==='low'?1:e.target.value==='medium'?1.5:2))};
 renderer.domElement.addEventListener('click',()=>{if(!locked)lock()});renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());renderer.domElement.addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0)isFiring=true;if(e.button===2)shoot(selectedByCategory[1])});document.addEventListener('mouseup',e=>{if(e.button===0)isFiring=false});document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked){isFiring=false;keys={};sliding=false;slideTime=0}});
