@@ -21,9 +21,9 @@ function visibleBlock(x,y,z,w,h,d,color){
 function wall(x,z,w,d,h=3,color=0xc3b69b){block(x,h/2,z,w,h,d,color);colliders.push({x,z,w,d,h})}
 let currentMap='industrial';
 function spawnForMap(mapId){
-  if(mapId==='warehouse')return {x:0,z:-3};
-  if(mapId==='rooftop')return {x:6,z:18};
-  return {x:-6,z:18};
+  // Every arena is laid out around the player origin (0, 0).
+  // Keeping one shared spawn anchor prevents spawning beyond map geometry.
+  return {x:0,z:0};
 }
 function buildMap(mapId){
   currentMap=mapId;
@@ -66,7 +66,6 @@ function buildMap(mapId){
     // Industrial Facility: heavy containers, machinery, tanks and overhead pipework.
     wall(-9,-8,6,2.2,2.8,0x98734f);wall(9,-8,6,2.2,2.8,0x98734f);
     wall(-9,8,6,2.2,2.8,0x98734f);wall(9,8,6,2.2,2.8,0x98734f);
-    wall(0,0,2.4,7,2.1,0xb0a18a);
     wall(-15,0,2.2,5,3.2,0x747d7b);wall(15,0,2.2,5,3.2,0x747d7b);
     for(let i=0;i<6;i++){
       const x=(i%3)*12-12,z=i<3?-15:15;
@@ -96,9 +95,9 @@ function buildMap(mapId){
       colliders.push({x,z,w:4,d:3,h:1.6});
     }
     for(let i=-1;i<=1;i++){
-      const vent=block(i*6,1.1,0,2.2,2.2,2.2,0x78868c);
-      block(i*6,2.25,0,2.4,.18,2.4,0xb6a78e);
-      colliders.push({x:i*6,z:0,w:2.2,d:2.2,h:2.2});
+      const vent=block(i*6,1.1,6,2.2,2.2,2.2,0x78868c);
+      block(i*6,2.25,6,2.4,.18,2.4,0xb6a78e);
+      colliders.push({x:i*6,z:6,w:2.2,d:2.2,h:2.2});
     }
   }else{
     // Abandoned Warehouse: tall shelving, crates, loading bays and support beams.
