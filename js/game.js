@@ -1,7 +1,7 @@
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
-import { gearDefs as weaponDefinitions } from './weapons.js?v=2';
+import { gearDefs as weaponDefinitions } from './weapons.js?v=3';
 (()=>{
 
 const mount=document.getElementById('game'),statusEl=document.getElementById('status');
