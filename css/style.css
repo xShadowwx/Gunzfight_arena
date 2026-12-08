@@ -85,3 +85,5 @@ input,select{font:inherit;color:#f3f6fb;background:#0b1421;border:1px solid #354
 .map-preview{background:linear-gradient(135deg,#24394b,#111e2c)}
 #mapSelect{cursor:pointer}
 #mapSelect:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+
+.username-label{display:block;margin:12px 0 6px;color:#a9b8cb;font-size:10px;font-weight:900;letter-spacing:1.5px}.username-input{width:100%;max-width:280px;margin:0 0 10px;padding:11px 13px;border:1px solid rgba(130,155,184,.28);border-radius:8px;background:rgba(5,10,18,.78);color:#f4f7fb;font:700 13px Inter,system-ui,Arial;outline:none}.username-input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #65d9e822}
