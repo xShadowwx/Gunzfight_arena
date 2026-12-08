@@ -13,9 +13,9 @@ const sun=new THREE.DirectionalLight(0xfff1d5,2.3);sun.position.set(-9,18,8);sun
 const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
 const arenaGroup=new THREE.Group();scene.add(arenaGroup);
 const colliders=[];
-function block(x,y,z,w,h,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;arenaGroup.add(m);return m}
+function block(x,y,z,w,h,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.8,transparent:false,opacity:1,depthWrite:true,depthTest:true}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;arenaGroup.add(m);return m}
 function visibleBlock(x,y,z,w,h,d,color){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:false,opacity:1,depthWrite:true,depthTest:true}));
   m.position.set(x,y,z);arenaGroup.add(m);return m;
 }
 function wall(x,z,w,d,h=3,color=0xc3b69b){block(x,h/2,z,w,h,d,color);colliders.push({x,z,w,d,h})}
@@ -27,7 +27,7 @@ function buildMap(mapId){
   colliders.length=0;
   const palettes={industrial:{sky:0x82949c,floor:0x515e63,wall:0x53636a,accent:0xd69a53},rooftop:{sky:0x8296b2,floor:0x505d70,wall:0x39485f,accent:0x57c6d5},warehouse:{sky:0x777f86,floor:0x55585a,wall:0x686b6d,accent:0xe0ad61}};
   const pal=palettes[currentMap];scene.background.setHex(pal.sky);scene.fog=new THREE.Fog(pal.sky,100,190);
-  const solid=(x,y,z,w,h,d,color)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.78}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;arenaGroup.add(m);return m;};
+  const solid=(x,y,z,w,h,d,color)=>{const material=new THREE.MeshStandardMaterial({color,roughness:.78,transparent:false,opacity:1,depthWrite:true,depthTest:true});const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.renderOrder=0;arenaGroup.add(m);return m;};
   const obstacle=(x,z,w,d,h,color=pal.wall)=>{solid(x,h/2,z,w,h,d,color);solid(x,h+.055,z,w+.12,.11,d+.12,pal.accent);colliders.push({x,z,w,d,h});};
   const wall=(x,z,w,d,h=6,color=pal.wall)=>{solid(x,h/2,z,w,h,d,color);colliders.push({x,z,w,d,h});};
   solid(0,-.45,0,120,.9,120,pal.floor);
