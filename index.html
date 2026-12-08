@@ -48,7 +48,7 @@
     <div class="utility-panel party-panel">
      <div class="section-heading compact"><div><span class="section-kicker">02 / MULTIPLAYER</span><h2>PARTY ROOM</h2></div><span class="utility-icon">⌁</span></div>
      <p>Bring your squad into the same arena. Create a room and share your invite code.</p>
-     <div class="party-controls"><button id="host" class="primary-action">＋ CREATE ROOM</button><input id="room" placeholder="ENTER ROOM CODE" autocomplete="off"><button id="join" class="secondary-action">JOIN</button><button id="copy" class="copy-action" aria-label="Copy room code">COPY</button></div>
+     <label class="username-label" for="username">YOUR USERNAME</label><input id="username" class="username-input" maxlength="16" placeholder="Enter a username" autocomplete="nickname"><div class="party-controls"><button id="host" class="primary-action">＋ CREATE ROOM</button><input id="room" placeholder="ENTER ROOM CODE" autocomplete="off"><button id="join" class="secondary-action">JOIN</button><button id="copy" class="copy-action" aria-label="Copy room code">COPY</button></div>
      <div id="status"><span class="status-dot"></span> Solo practice ready · Create a room to invite friends</div>
     </div>
     <div class="utility-panel map-panel">
@@ -65,5 +65,5 @@
 </div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module" src="./js/game.js?v=7"></script>
+<script type="module" src="./js/game.js?v=8"></script>
 </body></html>
