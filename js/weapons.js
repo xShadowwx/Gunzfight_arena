@@ -1,4 +1,4 @@
-const gearDefs = [
+export const gearDefs = [
   {name:'Striker',role:'ASSAULT RIFLE',category:0,model:'striker',asset:1,color:0xe6a34d,rate:135,speed:62,spread:.012,radius:.12,gravity:0,bounce:0,mag:24,reserve:120,info:'Automatic · balanced range'},
   {name:'Vortex',role:'SMG',category:0,model:'tempest',asset:6,color:0x56c6e8,rate:78,speed:52,spread:.03,radius:.085,gravity:0,bounce:0,mag:32,reserve:160,info:'Very fast fire · mobile'},
   {name:'Phantom',role:'SNIPER',category:0,model:'longshot',asset:7,color:0x9b8be8,rate:850,speed:100,spread:.0004,radius:.19,gravity:0,bounce:0,mag:5,reserve:30,info:'Precision shot · long range'},
