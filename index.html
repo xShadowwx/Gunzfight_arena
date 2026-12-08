@@ -18,8 +18,8 @@
   <div class="panel stat healthStat"><span class="hud-label">HEALTH</span><div class="healthTrack"><div id="healthFill" class="healthFill"></div></div><div class="big" id="health">100</div></div>
   <div class="panel stat"><span class="hud-label">ROUND TAGS</span><div class="big" id="tags">0</div></div>
 </div>
-<div id="weapon" class="panel"><div class="weapon-top"><span id="slotLabel">1 · PRIMARY</span><span class="weapon-dot"></span></div><div id="weaponName">Foam Popper</div><div id="ammo">15 / 90</div><small id="weaponInfo">Left click · Launch</small></div>
-<div id="help">WASD MOVE <i>·</i> SHIFT SPRINT <i>·</i> CTRL SLIDE <i>·</i> SPACE JUMP <i>·</i> R RELOAD <i>·</i> 1 / 2 / 3 GEAR</div>
+<div id="weapon" class="panel"><div class="weapon-top"><span id="slotLabel">1 · PRIMARY</span><span class="weapon-dot"></span></div><div id="weaponName">Striker</div><div id="ammo">24 / 120</div><small id="weaponInfo">Left click · Launch</small></div>
+<div id="help">WASD MOVE <i>·</i> SHIFT SPRINT <i>·</i> CTRL SLIDE <i>·</i> SPACE JUMP <i>·</i> R RELOAD <i>·</i> 1 PRIMARY <i>·</i> 2 SECONDARY <i>·</i> 3 UTILITY</div>
 
 <div id="start">
  <div class="lobby-shell">
@@ -53,12 +53,12 @@
     </div>
     <div class="utility-panel map-panel">
      <div class="section-heading compact"><div><span class="section-kicker">03 / ENVIRONMENT</span><h2>ONE HUGE MAP</h2></div><span class="utility-icon">⌖</span></div>
-     <div class="map-preview"><div class="map-preview-grid"></div><div class="map-preview-label">MEGA INDUSTRIAL ARENA</div></div>
+     <div class="map-preview"><div class="map-preview-grid"></div><div class="map-preview-label" id="mapPreviewLabel">INDUSTRIAL FACILITY</div></div>
      <label class="map-select-label" for="mapSelect">CURRENT MAP</label>
-     <select id="mapSelect"><option value="mega">MEGA INDUSTRIAL ARENA</option></select>
+     <select id="mapSelect"><option value="industrial">INDUSTRIAL FACILITY</option><option value="rooftop">ROOFTOP DISTRICT</option><option value="warehouse">ABANDONED WAREHOUSE</option></select>
     </div>
    </section>
-   <footer class="lobby-footer"><div><span class="footer-pip"></span> 36 FICTIONAL GEAR MODELS <i>·</i> 3 GEAR CLASSES <i>·</i> ADVANCED MOVEMENT</div><button id="play" class="practice-button">ENTER PRACTICE RANGE <span>→</span></button></footer>
+   <footer class="lobby-footer"><div><span class="footer-pip"></span> 9 FICTIONAL GEAR MODELS <i>·</i> 3 GEAR CLASSES <i>·</i> ADVANCED MOVEMENT</div><button id="play" class="practice-button">ENTER PRACTICE RANGE <span>→</span></button></footer>
    <div id="settingsPanel" class="settings-panel" style="display:none"><label>Mouse sensitivity <input id="sens" type="range" min=".5" max="2.5" step=".1" value="1"></label><label>Graphics <select id="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label></div>
   </main>
  </div>
